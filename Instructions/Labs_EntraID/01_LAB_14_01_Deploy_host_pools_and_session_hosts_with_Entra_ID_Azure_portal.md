@@ -95,7 +95,13 @@ The main tasks for this exercise are as follows:
 
 1. Back on the **IP addresses** tab, select **Review + create** and then, on the **Review + create** tab, select **Create**.
 
-    > **Note**: Do not wait for the provisioning process to complete. This typically takes less than 1 minute.
+    > **Note**: Wait for the provisioning process to complete. This typically takes less than 1 minute.
+
+1. Select **Go to resource** and, on the **az140-vnet11e** page, select **Settings** > **Subnets**.
+1. Select **hp1-Subnet** and verify that **Enable private subnet (no default outbound access)** is cleared. If it is selected, clear it, select **Save**, and reopen **hp1-Subnet** to confirm that the change persists.
+
+    > [!IMPORTANT]
+    > Verify the deployed subnet before you create session hosts, even if you cleared the checkbox during virtual network creation. Session hosts need outbound HTTPS access to download deployment components and register with Azure Virtual Desktop. If the checkbox remains selected after you save the change, contact your instructor or lab support before you continue.
 
 1. In the web browser displaying the Azure portal, search for and select **Microsoft Entra ID**.
 1. On the **Overview** page of the Microsoft Entra tenant associated with your subscription, in the **Manage** section of the vertical navigation menu, select **Users**.
@@ -140,8 +146,8 @@ The main tasks for this exercise are as follows:
     |Virtual machine location|The name of the Azure region where you want to deploy your Azure Virtual Desktop environment|
     |Availability options|**No infrastructure redundancy required**|
     |Security type|**Trusted launch virtual machines**|
-    |Image|**Windows 11 Enterprise multi-session, Version 23H2 + Microsoft 365 Apps**|
-    |Virtual machine size|**Standard DC2s_v3**|
+    |Image|**Windows 11 Enterprise multi-session, Version 26H2 + Microsoft 365 Apps**|
+    |Virtual machine size|**Standard_D2s_v5**|
     |Number of VMs|**2**|
     |OS disk type|**Standard SSD**|
     |OS disk size|**Default size (128GiB)**|
@@ -155,6 +161,9 @@ The main tasks for this exercise are as follows:
     |User name|**Student**|
     |Password|Any sufficiently complex string of characters that will be used as the password for the built-in administrator account|
     |Confirm password|The same string of characters you specified previously|
+
+    > [!NOTE]
+    > Use **Standard_D2s_v5** first. If the size is unavailable or deployment fails because of quota or capacity limits, select **Standard_D2s_v6**. If that size is also unavailable or fails for the same reason, select **Standard_D2s_v7**. Only use a fallback size that the portal lists as compatible with the selected image. If deployment still fails, contact your instructor or lab support and provide the deployment error.
 
     > **Note**: The password should be at least 12 characters in length and consist of a combination of lower-case characters, upper-case characters, digits, and special characters. For details, refer to the information about [the password requirements when creating an Azure VM](https://learn.microsoft.com/en-us/azure/virtual-machines/windows/faq#what-are-the-password-requirements-when-creating-a-vm-).
 

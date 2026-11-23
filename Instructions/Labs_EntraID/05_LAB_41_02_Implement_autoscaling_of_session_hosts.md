@@ -64,10 +64,12 @@ The main tasks for this exercise are as follows:
 
     > **Note**: If prompted, in the **Getting started** pane, in the **Subscription** drop-down list, select the name of the Azure subscription you are using in this lab and then select **Apply**.
 
-1. In the PowerShell session in the Azure Cloud Shell pane, run the following command to retrieve the value of the Id property of the Azure subscription you are using in this lab and store it in a variable `$subId`:
+1. In the PowerShell session in the Azure Cloud Shell pane, run the following commands to list your subscriptions, enter the ID of the subscription you are using in this lab, and select it for this session. Verify that the returned context shows the correct subscription before you continue:
 
     ```powershell
-    $subId = (Get-AzSubscription).Id
+    Get-AzSubscription | Select-Object Name, Id, TenantId
+    $subId = Read-Host 'Enter the subscription ID for this lab'
+    Set-AzContext -SubscriptionId $subId -Scope Process -ErrorAction Stop
     ```
 
 1. Run the following command to create a $parameters variable, which stores a hash table that contains the values of the RBAC role definition name, Microsoft Entra application representing the **Azure Virtual Desktop** service principal, and the subscription scope:
@@ -223,11 +225,11 @@ The main tasks for this exercise are as follows:
 
     > **Note**: Next, you will evaluate the **Ramp-up** and **Peek hours** capacity threshold setting by launching a single user session. We can evaluate this even outside of **Peek hours** window, since the two stages share the same capacity threshold.
 
-1. From the lab computer, start the Microsoft Remote Desktop client.
-1. On the lab computer, in the **Remote Desktop** client window, select **Subscribe** and, when prompted, sign in with the credentials of the `User2` Entra ID user account which you can locate on the **Resources** tab in the right pane of the lab interface window.
-1. Ensure that the **Remote Desktop** page displays four icons, including Microsoft Word, Microsoft Excel, Microsoft PowerPoint, and Command Prompt. 
-1. Double-click the Command Prompt icon. 
-1. When prompted to sign in, in the **Windows Security** dialog box, enter the password of the Microsoft Entra user account you used to connect to the target Azure Virtual Desktop environment.
+1. From the lab computer, open **Windows App**. If it isn't installed, follow [Task 2: Install Windows App on a Windows 11 computer](04_LAB_32_02_Connect_to_host_pools_and_session_hosts_with_Entra_ID.md#task-2-install-windows-app-on-a-windows-11-computer).
+1. Verify that Windows App is signed in with the `User2` Entra ID account listed on the **Resources** tab in the lab interface. If you aren't signed in, select **Sign in**. To use a different account, select the account profile picture in the top-right corner, and then select **Sign in with another account**. If prompted to add the account to Windows, choose the option to sign in to this app only.
+1. Select **Apps** and verify that **Microsoft Word**, **Microsoft Excel**, **Microsoft PowerPoint**, and **Command Prompt** appear.
+1. Select **Command Prompt** to connect.
+1. When prompted for session credentials, use the same `User2` Entra ID account that you used to sign in to Windows App.
 1. Verify that a **Command Prompt** window appears shortly afterwards. 
 
     > **Note**: At this point, the used host pool capacity is 100%, which is greater than the capacity threshold (60%). This should result in autoscaling turning on another host, which will bring the used host pool capacity to 50%. Since this is below the capacity threshold, the third host will remain stopped/deallocated. You will verify this next.

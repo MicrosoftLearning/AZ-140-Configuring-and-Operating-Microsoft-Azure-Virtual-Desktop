@@ -78,8 +78,8 @@ The main tasks for this exercise are as follows:
     |Virtual machine location|The name of the Azure region into which you deployed the first two session host VMs|
     |Availability options|**No infrastructure redundancy required**|
     |Security type|**Trusted launch virtual machines**|
-    |Image|**Windows 11 Enterprise multi-session, Version 23H2 + Microsoft 365 Apps**|
-    |Virtual machine size|**Standard DC2s_v3**|
+    |Image|**Windows 11 Enterprise multi-session, Version 26H2 + Microsoft 365 Apps**|
+    |Virtual machine size|**Standard_D2s_v5**|
     |Number of VMs|**1**|
     |OS disk type|**Standard SSD**|
     |OS disk size|**Default size (128GB)**|
@@ -93,6 +93,9 @@ The main tasks for this exercise are as follows:
     |User name|**Student**|
     |Password|The same password you used when deploying the session hosts in the lab *Deploy host pools and session hosts by using the Azure portal (Entra ID)* 
     |Confirm password|The same password you specified previously|
+
+    > [!NOTE]
+    > Use **Standard_D2s_v5** first. If the size is unavailable or deployment fails because of quota or capacity limits, select **Standard_D2s_v6**. If that size is also unavailable or fails for the same reason, select **Standard_D2s_v7**. Only use a fallback size that the portal lists as compatible with the selected image. If deployment still fails, contact your instructor or lab support and provide the deployment error.
 
     > **Note**: The password should be at least 12 characters in length and consist of a combination of lower-case characters, upper-case characters, digits, and special characters. For details, refer to the information about [the password requirements when creating an Azure VM](https://learn.microsoft.com/en-us/azure/virtual-machines/windows/faq#what-are-the-password-requirements-when-creating-a-vm-).
 
@@ -129,10 +132,12 @@ The main tasks for this exercise are as follows:
 
     > **Note**: If prompted, in the **Getting started** pane, in the **Subscription** drop-down list, select the name of the Azure subscription you are using in this lab and then select **Apply**.
 
-1. In the PowerShell session in the Azure Cloud Shell pane, run the following command to retrieve the value of the Id property of the Azure subscription you are using in this lab and store it in a variable `$subId`:
+1. In the PowerShell session in the Azure Cloud Shell pane, run the following commands to list your subscriptions, enter the ID of the subscription you are using in this lab, and select it for this session. Verify that the returned context shows the correct subscription before you continue:
 
     ```powershell
-    $subId = (Get-AzSubscription).Id
+    Get-AzSubscription | Select-Object Name, Id, TenantId
+    $subId = Read-Host 'Enter the subscription ID for this lab'
+    Set-AzContext -SubscriptionId $subId -Scope Process -ErrorAction Stop
     ```
 
 1. Run the following command to create a $parameters variable, which stores a hash table that contains the values of the RBAC role definition name, Microsoft Entra application representing the **Azure Virtual Desktop** service principal, and the subscription scope:
@@ -173,7 +178,7 @@ The main tasks for this exercise are as follows:
     - **Alternate shell**: This option allows you to specify an executable to start whenever a new connection to a session host is established. This setting applies only to session hosts running Windows Server.
     - **KDC proxy name**: This option provide the ability to proxy Kerberos authentication traffic to Active Directory domain controllers.
 
-    > **Note**: Considering that three of these options are not applicable in our scenario (which involves Microsft Entra-joined session hosts without any presence of Active Directory Domain Services), you will configure only the first one. This option corresponds to the `enablerdsaadauth:i:value` RDP property.
+    > **Note**: Considering that three of these options are not applicable in our scenario (which involves Microsft Entra-joined session hosts without any presence of Active Directory Domain Services), you will configure only the first one. Enabling this option sets the `enablerdsaadauth:i:1` RDP property.
 
 1. In the **Microsoft Entra single sign-on** drop-down list, select the option **Connections will use Microsoft Entra authentication to provide single sign-on** and then select **Save**.
 
