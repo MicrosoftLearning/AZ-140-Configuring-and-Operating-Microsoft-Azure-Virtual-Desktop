@@ -60,17 +60,41 @@ The main tasks for this exercise are as follows:
 
 1. If needed, from the lab computer, start a web browser, navigate to the Azure portal and sign in by providing credentials of a user account with the Owner role in the subscription you will be using in this lab.
 
-    > **Note**: Use the credentials of the `User1-` account listed on the Resources tab on the right side of the lab session window.
-
 1. In the Azure portal, start a PowerShell session in the Azure Cloud Shell.
 
     > **Note**: If prompted, in the **Getting started** pane, in the **Subscription** drop-down list, select the name of the Azure subscription you are using in this lab and then select **Apply**.
 
-1. In the PowerShell session in the Azure Cloud Shell pane, run the following commands to list your subscriptions, enter the ID of the subscription you are using in this lab, and select it for this session. Verify that the returned context shows the correct subscription before you continue:
+1. In the PowerShell session in the Azure Cloud Shell pane, run the following commands to display a numbered list of available subscriptions:
 
     ```powershell
-    Get-AzSubscription | Select-Object Name, Id, TenantId
-    $subscriptionId = Read-Host 'Enter the subscription ID for this lab'
+    $subscriptions = @(Get-AzSubscription -ErrorAction Stop)
+    if ($subscriptions.Count -eq 0) {
+        throw 'No subscriptions are available. Check your Cloud Shell sign-in before continuing.'
+    }
+    $subscriptionList = for ($i = 0; $i -lt $subscriptions.Count; $i++) {
+        [pscustomobject]@{
+            Number = $i + 1
+            Name = $subscriptions[$i].Name
+            Id = $subscriptions[$i].Id
+        }
+    }
+    $subscriptionList | Format-Table @{Label='Number'; Expression={$_.Number}; Alignment='Left'}, Name, Id -AutoSize
+    ```
+
+1. Run the following command. At the prompt, enter the number beside the subscription you want to use for this lab (for example, `1`), and press **Enter**. Wait for the PowerShell prompt to return before running the next step:
+
+    ```powershell
+    $selection = Read-Host 'Enter the number of the subscription for this lab'
+    ```
+
+1. Run the following commands to select that subscription. Verify that the returned context shows the subscription you want to use for this lab before you continue. If the selection is invalid, repeat the previous step with a number from the list, then rerun the commands in this step:
+
+    ```powershell
+    $selectionNumber = 0
+    if (-not [int]::TryParse($selection, [ref]$selectionNumber) -or $selectionNumber -lt 1 -or $selectionNumber -gt $subscriptions.Count) {
+        throw 'Invalid selection. Enter a subscription number from the list.'
+    }
+    $subscriptionId = $subscriptions[$selectionNumber - 1].Id
     Set-AzContext -SubscriptionId $subscriptionId -Scope Process -ErrorAction Stop
     ```
 
@@ -96,7 +120,7 @@ The main tasks for this exercise are as follows:
 1. On the **Managed Identities** page, select **+ Create**.
 1. On the **Basics** tab of the **Create User Assigned Managed Identity** page, specify the following settings and then select **Review + create**:
 
-    > **Note**: When setting the **Name** value, switch to the Resources tab on the right side of the lab session window and identify the string of characters between *User1-* and the *@* character. Use this string to replace the *random* placeholder.
+    > **Note**: Choose a unique suffix of four to eight lowercase letters or digits, and record it. Replace the *random* placeholder with this suffix throughout the lab. If your lab environment supplies a suffix, use that value instead.
 
     |Setting|Value|
     |---|---|
@@ -123,7 +147,7 @@ The main tasks for this exercise are as follows:
     Set-AzContext -SubscriptionId $subscriptionId -Scope Process -ErrorAction Stop
     ```
 
-1. Run the following command to create the role definition of the new custom role including its assignable scope value and store it in the **$jsonContent** variable (make sure to replace the *random* placeholder with the same string you identified in the previous task):
+1. Replace the *random* placeholder in the following command with the suffix from Task 2, then run the command to store the custom role definition in the **$jsonContent** variable:
 
     ```powershell
     $jsonContent = @"
@@ -180,11 +204,8 @@ The main tasks for this exercise are as follows:
 1. Refresh the **Resource groups** page and, in the list of resource groups, select **az140-15b-RG**.
 1. On the **az140-15b-RG** page, in the vertical navigation menu, select **Access control (IAM)**.
 1. On the **az140-15b-RG\|Access control (IAM)** page, select **+ Add** and, in the drop-down menu, select **Add role assignment**.
-1. On the **Role** tab of the **Add role assignment** page, ensure that the **Job function roles** tab is selected, in the search textbox, enter **Desktop Virtualization Image Creator** (*random*), in the list of results, select **Desktop Virtualization Image Creator** (*random*), and then select **Next**.
-
-    >**Note**: Make sure to replace the *random* placeholder with the same string you used when defining the new custom RBAC role.
-
-1. On the **Members** tab of the **Add role assignment** page, select the **Managed identity** option, click **+ Select members**, in the **Select managed identities** pane, in the **Managed identity** drop-down list, select **User-assigned managed identity**, in the list of user-assigned managed identities, select **az140**-*random*-**uami** (where the *random* placehodler represents the same string you used when defining the new custom RBAC role), and then click **Select**.
+1. On the **Role** tab of the **Add role assignment** page, ensure that the **Job function roles** tab is selected. Search for **Desktop Virtualization Image Creator**, select the custom role you created in Task 3, and then select **Next**.
+1. On the **Members** tab of the **Add role assignment** page, select **Managed identity**, and then select **+ Select members**. In the **Select managed identities** pane, select **User-assigned managed identity**, select the managed identity you created in Task 2, and then select **Select**.
 1. Back on the **Members** tab of the **Add role assignment** page, select **Review + assign**.
 1. On the **Review + assign** tab, select **Review + assign**. 
 
@@ -240,8 +261,6 @@ The main tasks for this exercise are as follows:
 1. From the lab computer, in the web browser displaying the Azure portal, search for and select **Azure Virtual Desktop**, on the **Azure Virtual Desktop** page, in the **Manage** section of the vertical navigation menu, select **Custom image templates** and, on the **Azure Virtual Desktop \| Custom image templates** page, select **+ Add custom image template**. 
 1. On the **Basics** tab of the **Create custom image template** page, specify the following settings and select **Next**:
 
-    > **Note**: When setting the **Managed identity** property, make sure to replace the *random* placeholder with the same string you identified earlier in this exercise.
-
     |Setting|Value|
     |---|---|
     |Template name|**az140-15b-imagetemplate**|
@@ -249,7 +268,7 @@ The main tasks for this exercise are as follows:
     |Subscription|The name of the Azure subscription you are using in this lab|
     |Resource group|**az140-15b-RG**|
     |Location|The name of the Azure region where you want to deploy your Azure Virtual Desktop environment|
-    |Managed identity|**az140**-*random*-**uami**|
+    |Managed identity|The managed identity you created in Task 2|
 
 1. On the **Source image** tab of the **Create custom image template** page, specify the following settings and select **Next**:
 
@@ -396,7 +415,7 @@ The main tasks for this exercise are as follows:
 
 1. On the **Session hosts** tab of the **Create a host pool** page, specify the following settings (leave other settings with their default values):
 
-    > **Note**: When setting the **Name prefix** value, switch to the Resources tab on the right side of the lab session window and identify the string of characters between *User1-* and the *@* character. Use this string to replace the *random* placeholder.
+    > **Note**: Replace the *random* placeholder in **Name prefix** with the suffix from Task 2. The complete prefix must not exceed 11 characters.
 
     |Setting|Value|
     |---|---|
