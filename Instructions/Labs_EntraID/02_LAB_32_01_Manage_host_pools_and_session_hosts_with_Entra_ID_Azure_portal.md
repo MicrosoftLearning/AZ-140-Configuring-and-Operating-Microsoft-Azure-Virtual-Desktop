@@ -132,11 +132,37 @@ The main tasks for this exercise are as follows:
 
     > **Note**: If prompted, in the **Getting started** pane, in the **Subscription** drop-down list, select the name of the Azure subscription you are using in this lab and then select **Apply**.
 
-1. In the PowerShell session in the Azure Cloud Shell pane, run the following commands to list your subscriptions, enter the ID of the subscription you are using in this lab, and select it for this session. Verify that the returned context shows the correct subscription before you continue:
+1. In the PowerShell session in the Azure Cloud Shell pane, run the following commands to display a numbered list of available subscriptions:
 
     ```powershell
-    Get-AzSubscription | Select-Object Name, Id, TenantId
-    $subId = Read-Host 'Enter the subscription ID for this lab'
+    $subscriptions = @(Get-AzSubscription -ErrorAction Stop)
+    if ($subscriptions.Count -eq 0) {
+        throw 'No subscriptions are available. Check your Cloud Shell sign-in before continuing.'
+    }
+    $subscriptionList = for ($i = 0; $i -lt $subscriptions.Count; $i++) {
+        [pscustomobject]@{
+            Number = $i + 1
+            Name = $subscriptions[$i].Name
+            Id = $subscriptions[$i].Id
+        }
+    }
+    $subscriptionList | Format-Table @{Label='Number'; Expression={$_.Number}; Alignment='Left'}, Name, Id -AutoSize
+    ```
+
+1. Run the following command. At the prompt, enter the number beside the subscription you want to use for this lab (for example, `1`), and press **Enter**. Wait for the PowerShell prompt to return before running the next step:
+
+    ```powershell
+    $selection = Read-Host 'Enter the number of the subscription for this lab'
+    ```
+
+1. Run the following commands to select that subscription. Verify that the returned context shows the subscription you want to use for this lab before you continue. If the selection is invalid, repeat the previous step with a number from the list, then rerun the commands in this step:
+
+    ```powershell
+    $selectionNumber = 0
+    if (-not [int]::TryParse($selection, [ref]$selectionNumber) -or $selectionNumber -lt 1 -or $selectionNumber -gt $subscriptions.Count) {
+        throw 'Invalid selection. Enter a subscription number from the list.'
+    }
+    $subId = $subscriptions[$selectionNumber - 1].Id
     Set-AzContext -SubscriptionId $subId -Scope Process -ErrorAction Stop
     ```
 
