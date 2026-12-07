@@ -55,7 +55,7 @@ The main tasks for this exercise are as follows:
 
 > **Note**: Azure Virtual Desktop has three workflows with three corresponding resource types to use with private endpoints. These workflows are:
 
-- **Initial feed discovery**: allows RDP clients to discover all workspaces assigned to a user. To implement this workflow via a Private Link, you need to create a single private endpoint to the global sub-resource in any workspace that is part of your Azure Virtual Desktop deployment. However, regardless of the workspace you choose, there can be only a single private endpoint that provides this functionality per deployment
+- **Initial feed discovery**: allows RDP clients to discover all workspaces assigned to a user. To implement this workflow via Private Link, create a single private endpoint to the global sub-resource of a dedicated workspace with no registered application groups. Only one global private endpoint is supported across your Azure Virtual Desktop deployments.
 - **Feed download**: allows RDP clients to download connection details for all workspaces that host the current user's application groups. To implement this workflow via a Private Link, you need to create a private endpoint for the feed sub-resource for each workspace you intend make available via the private endpoint.
 - **Connections to host pools**: allows RDP clients and session hosts to connect to a host pool. To implement this workflow via a Private Link, you need to create a private endpoint for the connection sub-resource for each host pool you intend make available via the private endpoint.
 
@@ -95,6 +95,11 @@ The main tasks for this exercise are as follows:
     |Name|**pe-Subnet**|
     |Starting address|**10.20.255.0**|
     |Enable private subnet (no default outbound access)|Disabled|
+
+1. On the **Subnets** page, select **pe-Subnet** and verify that **Enable private subnet (no default outbound access)** is cleared. If it is selected, clear it, select **Save**, and reopen **pe-Subnet** to confirm that the change persists.
+
+    > [!IMPORTANT]
+    > If the checkbox remains selected after you save the change, contact your instructor or lab support before you continue.
 
 #### Task 3: Implement a private endpoint for connections to a host pool
 
@@ -193,10 +198,23 @@ The main tasks for this exercise are as follows:
 
 #### Task 5: Implement a private endpoint for initial feed discovery
 
+> [!IMPORTANT]
+> Use a separate workspace for initial feed discovery. Public access restrictions are ignored on the workspace that hosts the **global** sub-resource. Keep application groups on **az140-21-ws1**, where you can restrict feed download to private access. For more information, see [Azure Private Link with Azure Virtual Desktop](/en-us/azure/virtual-desktop/private-link-overview#supported-scenarios).
+
 1. From the lab computer, in the web browser displaying the Azure portal, search for and select **Azure Virtual Desktop** and, on the **Azure Virtual Desktop** page, select **Workspaces**.
-1. On the **Azure Virtual Desktop \| Workspaces** page, select **az140-21-ws1**.
-1. On the **az140-21-ws1** page, in the vertical navigation menu, in the **Settings** section, select **Networking**.
-1. On the **az140-21-ws1 \| Networking** page, select the **Private endpoint connections** tab and then, select **+ New private endpoint**.
+1. On the **Azure Virtual Desktop \| Workspaces** page, select **Create**. On **Basics**, specify the following settings and select **Next: Application groups**:
+
+    |Setting|Value|
+    |---|---|
+    |Subscription|The name of the Azure subscription you are using in this lab|
+    |Resource group|**az140-11e-RG**|
+    |Workspace name|**az140-11-wsfeeddisc**|
+    |Location|The name of the Azure region where you deployed your Azure Virtual Desktop environment|
+
+1. On **Application groups**, verify that **Register application groups** is set to **No**, and select **Review + create**. After validation passes, select **Create**.
+1. Wait for the workspace deployment to complete and select **Go to resource**.
+1. On the **az140-11-wsfeeddisc** page, in the vertical navigation menu, in the **Settings** section, select **Networking**.
+1. On the **az140-11-wsfeeddisc \| Networking** page, select the **Private endpoint connections** tab and then, select **+ New private endpoint**.
 1. On the **Basics** tab of the **Create a private endpoint** page, specify the following settings and select **Next : Resource >**:
 
     |Setting|Value|
@@ -235,29 +253,41 @@ The main tasks for this exercise are as follows:
 1. On the **Tags** tab of the **Create a private endpoint** page, select **Next : Review + create**.
 1. On the **Review + create** tab the **Create a private endpoint** page, select **Create**.
 
-    > **Note**: Do not wait for the deployment to complete but instead proceed to the next task. The deployment might take about 1 minute.
-
-    > **Note**: You would need to a create private endpoint for the global sub-resource for each workspace you want to use with Private Link.
-
-    > **Note**: For the network changes to take effect, you need to restart the session hosts in the target host pool.
-
-1. From the lab computer, in the web browser displaying the Azure portal, navigate to the **Azure Virtual Desktop** page, in the **Manage** section of the vertical navigation menu, select **Host pools** and, on the **Azure Virtual Desktop \| Host pools** page, select **az140-21-hp1**.
-1. On the **az140-21-hp1** page, in the **Manage** section of the vertical navigation menu, select **Session hosts**. 
-1. In the list of session hosts, select all checkboxes to the left of each session host and then select **Restart** in the toolbar.
-
-    > **Note**: Wait until all session hosts are in the **Running** state. 
+    > **Note**: Wait for all three private endpoint deployments to complete before you proceed to the next task. The final deployment might take about 1 minute.
 
 #### Task 6: Validate the private endpoint functionality
 
-> **Note**: By default, connectivity to Azure Virtual Desktop workspaces and host pools is allowed from public networks. You will start by changing the default settings and enforcing private access.
+> [!IMPORTANT]
+> Before you disable public access, wait for all three private endpoint deployments to complete. On each target resource's **Networking** > **Private endpoint connections** tab, verify that **Connection state** is **Approved** for its private endpoint.
 
 1. From the lab computer, in the web browser displaying the Azure portal, search for and select **Azure Virtual Desktop** and, on the **Azure Virtual Desktop** page, select **Workspaces**.
 1. On the **Azure Virtual Desktop \| Workspaces** page, select **az140-21-ws1**.
 1. On the **az140-21-ws1** page, in the vertical navigation menu, in the **Settings** section, select **Networking**.
 1. On the **az140-21-ws1 \| Networking** page, on the **Public access** tab, select the option **Disable public access and use private access**, and then select **Save**.
+1. Wait for the update to complete, select **Overview**, and return to **Networking** > **Public access**. Verify that **Disable public access and use private access** remains selected. If the update fails or this selection doesn't persist, contact your instructor or lab support before you continue.
 1. From the lab computer, in the web browser displaying the Azure portal, search for and select **Azure Virtual Desktop**, on the **Azure Virtual Desktop** page, in the **Manage** section of the vertical navigation menu, select **Host pools** and, on the **Azure Virtual Desktop \| Host pools** page, select **az140-21-hp1**. 
 1. On the **az140-21-hp1** page, in the vertical navigation menu, in the **Settings** section, select **Networking**.
-1. On the **az140-21-hp1 \| Networking** page, on the **Public access** tab, select the option **Disable public access and use private access**, and then select **Save**.
+1. On the **RDP shortpath** tab, record the current value of each setting so you can restore it in Task 7. Apply the following settings, select **Save**, and wait for the update to complete:
+
+    |Setting|Value|
+    |---|---|
+    |RDP shortpath for managed networks|**Disabled**|
+    |RDP shortpath for managed networks (STUN)|**Disabled**|
+    |RDP shortpath for public networks (via STUN)|**Disabled**|
+    |RDP shortpath for public networks (via TURN/Relay)|**Disabled**|
+
+    > **Note**: This lab uses TCP reverse connect through Private Link. The portal rejects private access with UDP opt-in disabled if Shortpath options remain enabled or set to **Default**.
+
+1. On the **Public access** tab, select **Disable public access and use private access**, verify that **Allow Direct UDP network path with Private Link** is cleared, and select **Save**.
+1. Wait for the update to complete, select **Overview**, and return to **Networking**. On **Public access**, verify that **Disable public access and use private access** remains selected and the UDP checkbox remains cleared. On **RDP shortpath**, verify that all four settings remain **Disabled**.
+
+    > [!IMPORTANT]
+    > Save the changes on each tab separately. Saving **RDP shortpath** doesn't save a selection on **Public access**. If an update fails or the required workspace or host pool settings don't persist, contact your instructor or lab support before you continue.
+
+1. On the **az140-21-hp1** page, in the **Manage** section of the vertical navigation menu, select **Session hosts**.
+1. Select all session hosts and select **Restart** in the toolbar. Confirm the restart and wait until all session hosts report **Available**.
+
+    > **Note**: Restart the session hosts after you change the host pool's network access settings so the Azure Virtual Desktop agents reconnect through the private endpoint.
 
     > **Note**: To validate the private endpoint functionality, an RDP client needs to be connected to a network that has private connectivity to the Azure virtual network containing subnet hosting the private endpoints you created earlier in this lab. To simulate this scenario, you will create another subnet in the same virtual network used to create private endpoints and deploy an Azure VM running Windows 11 into that subnet.
 
@@ -272,6 +302,11 @@ The main tasks for this exercise are as follows:
     |Starting address|**10.20.2.0**|
     |Enable private subnet (no default outbound access)|Disabled|
 
+1. On the **Subnets** page, select **client-Subnet** and verify that **Enable private subnet (no default outbound access)** is cleared. If it is selected, clear it, select **Save**, and reopen **client-Subnet** to confirm that the change persists.
+
+    > [!IMPORTANT]
+    > Private Link doesn't provide outbound internet access for client sign-in or software downloads. If the checkbox remains selected after you save the change, contact your instructor or lab support before you deploy the client VM.
+
 1. From the lab computer, in the web browser displaying the Azure portal, search for and select **Virtual machines**, on the **Virtual machines** page, select **+ Create** and, in the drop-down list, select **Azure virtual machine**.
 1. On the **Basics** tab of the **Create a virtual machine** page, specify the following settings (leave other settings with their default values) and select **Next : Disks >**:
 
@@ -283,12 +318,15 @@ The main tasks for this exercise are as follows:
     |Region|The name of the Azure region where you deployed your Azure Virtual Desktop environment|
     |Availability options|**No infrastructure redundancy required**|
     |Security type|**Standard**|
-    |Image|**Windows 11 Pro, version 24H2 - x64 Gen2**|
-    |Size|**Standard DC2s_v3**|
+    |Image|**Windows 11 Pro, version 26H2 - x64 Gen2**|
+    |Size|**Standard_D2s_v5**|
     |Username|Any valid user name of your choice|
     |Password|Any valid password of your choice|
     |Public inbound ports|**None**|
     |Licensing|Enable the checkbox|
+
+    > [!NOTE]
+    > Use **Standard_D2s_v5** first. If the size is unavailable or deployment fails because of quota or capacity limits, select **Standard_D2s_v6**. If that size is also unavailable or fails for the same reason, select **Standard_D2s_v7**. Only use a fallback size that the portal lists as compatible with the selected image. If deployment still fails, contact your instructor or lab support and provide the deployment error.
 
     > **Note**: The password should be at least 12 characters in length and consist of a combination of lower-case characters, upper-case characters, digits, and special characters. For details, refer to the information about [the password requirements when creating an Azure VM](https://learn.microsoft.com/en-us/azure/virtual-machines/windows/faq#what-are-the-password-requirements-when-creating-a-vm-).
 
@@ -344,17 +382,20 @@ The main tasks for this exercise are as follows:
 1. When prompted, select **Connect** and then, in the **Windows Security** dialog box, enter the user name and password you specified when deploying the Azure VM.
 1. When prompted for confirmation, select **Connect** again.
 1. Within the Remote Desktop session to **az140-111e-vm0**, choose and accept your preferred privacy settings.
-1. Within the Remote Desktop session to **az140-111e-vm0**, start Microsoft Edge, navigate to the [Connect to Azure Virtual Desktop with the Remote Desktop client for Windows](https://learn.microsoft.com/en-us/azure/virtual-desktop/users/connect-windows) page, scroll down to the section **Download and install the Remote Desktop client (MSI)**, and select the [Windows 64-bit](https://go.microsoft.com/fwlink/?linkid=2139369) link. 
-1. Open File Explorer, navigate to the **Downloads** folder, and launch the installation of the newly downloaded MSI file. 
-1. When prompted, accept the terms of the licensing agreement and choose the option to **Install for all users of this machine**. If prompted, accept the User Account Control prompt to proceed with the installation. 
-1. Once the installation completes, ensure that the **Launch Remote Desktop when setup exits** checkbox is selected and select **Finish** to start the Microsoft Remote Desktop client.
-1. Within the Remote Desktop session to **az140-111e-vm0**, in the **Remote Desktop** client window, select **Subscribe** and, when prompted, sign in with the credentials of the `User2` Entra ID user account which you can locate on the **Resources** tab in the right pane of the lab interface window.
+1. Within the Remote Desktop session to **az140-111e-vm0**, start Microsoft Edge and navigate to [What's new in Windows App](https://learn.microsoft.com/en-us/windows-app/whats-new?tabs=windows#latest-release). In the **Latest release** section for **Windows**, select **Windows 64-bit** in the **Public** release row.
+1. Within the same Remote Desktop session, open File Explorer, navigate to **Downloads**, and open the downloaded `.msix` file. In **App Installer**, verify that the app is **Windows App** from Microsoft, and select **Install**. If Windows App is already installed, open it.
+
+    > [!IMPORTANT]
+    > If installation is blocked by the lab environment, contact your instructor or lab support.
+
+1. Open **Windows App** within **az140-111e-vm0**, select **Sign in**, and sign in with the `User2` Entra ID credentials listed on the **Resources** tab in the lab interface. If Windows App is already signed in with another account, select the account profile picture in the top-right corner, and then select **Sign in with another account**.
 
    > **Note**: Select the user account which is the member of the Entra group with the **AVD-RemoteApp** prefix.
 
-1. Ensure that the **Remote Desktop** page displays four icons, including Command Prompt, Microsoft Word, Microsoft Excel, Microsoft PowerPoint. 
-1. Double-click the Command Prompt icon. 
-1. When prompted to sign in, in the **Windows Security** dialog box, enter the password of the same Microsoft Entra user account you used to connect to the target Azure Virtual Desktop environment.
+1. If prompted to add the account to Windows, choose the option to sign in to this app only. If the Windows App tour appears, select **Skip**.
+1. Select **Apps** and verify that **Command Prompt**, **Microsoft Word**, **Microsoft Excel**, and **Microsoft PowerPoint** appear.
+1. Select **Command Prompt** to connect.
+1. When prompted for session credentials, use the same `User2` Entra ID account that you used to sign in to Windows App.
 1. Verify that a **Command Prompt** window appears shortly afterwards. 
 1. At the Command Prompt, type **logoff** and press the **Enter** key to log off from the current Remote App session.
 
@@ -366,6 +407,10 @@ The main tasks for this exercise are as follows:
 1. On the **Azure Virtual Desktop \| Workspaces** page, select **az140-21-ws1**.
 1. On the **az140-21-ws1** page, in the vertical navigation menu, in the **Settings** section, select **Networking**.
 1. On the **az140-21-ws1 \| Networking** page, on the **Public access** tab, select the option **Enable public access from all networks**, and then select **Save**.
+1. Wait for the update to complete, select **Overview**, and return to **Networking** > **Public access**. Verify that **Enable public access from all networks** remains selected.
 1. From the lab computer, in the web browser displaying the Azure portal, search for and select **Azure Virtual Desktop**, on the **Azure Virtual Desktop** page, in the **Manage** section of the vertical navigation menu, select **Host pools** and, on the **Azure Virtual Desktop \| Host pools** page, select **az140-21-hp1**. 
 1. On the **az140-21-hp1** page, in the vertical navigation menu, in the **Settings** section, select **Networking**.
 1. On the **az140-21-hp1 \| Networking** page, on the **Public access** tab, select the option **Enable public access from all networks**, and then select **Save**.
+1. Wait for the update to complete. On **RDP shortpath**, restore the four values you recorded in Task 6, select **Save**, and wait for the update to complete.
+1. Select **Overview** and return to **Networking**. Verify that public access is enabled and the four Shortpath settings match the values you recorded. If the required settings don't persist, contact your instructor or lab support before you continue.
+1. In the **Manage** section of the vertical navigation menu, select **Session hosts**. Select all session hosts, select **Restart**, and confirm the restart. Wait until all session hosts report **Available**.
